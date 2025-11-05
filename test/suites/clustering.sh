@@ -3295,18 +3295,18 @@ test_clustering_failure_domains() {
 
   # Set failure domains
 
+    # shellcheck disable=SC2039
+  lxc cluster set-failure-domain node1 az1
   # shellcheck disable=SC2039
-  printf 'roles: ["database"]\nfailure_domain: "az1"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node1
+  lxc cluster set-failure-domain node2 az2
   # shellcheck disable=SC2039
-  printf 'roles: ["database"]\nfailure_domain: "az2"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node2
+  lxc cluster set-failure-domain node3 az3
   # shellcheck disable=SC2039
-  printf 'roles: ["database"]\nfailure_domain: "az3"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node3
+  lxc cluster set-failure-domain node4 az1
   # shellcheck disable=SC2039
-  printf 'roles: []\nfailure_domain: "az1"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node4
+  lxc cluster set-failure-domain node5 az2
   # shellcheck disable=SC2039
-  printf 'roles: []\nfailure_domain: "az2"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node5
-  # shellcheck disable=SC2039
-  printf 'roles: []\nfailure_domain: "az3"\ngroups: ["default"]' | LXD_DIR="${LXD_THREE_DIR}" lxc cluster edit node6
+  lxc cluster set-failure-domain node6 az3
 
   LXD_DIR="${LXD_ONE_DIR}" lxc cluster show node2 | grep -F "failure_domain: az2"
 
