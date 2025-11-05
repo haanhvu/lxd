@@ -73,6 +73,10 @@ func (c *cmdCluster) command() *cobra.Command {
 	clusterEditCmd := cmdClusterEdit{global: c.global, cluster: c}
 	cmd.AddCommand(clusterEditCmd.command())
 
+	// Set failure domain
+	clusterSetFailureDomainCmd := cmdClusterSetFailureDomain{global: c.global, cluster: c}
+	cmd.AddCommand(clusterSetFailureDomainCmd.command())
+
 	// Add token
 	cmdClusterAdd := cmdClusterAdd{global: c.global, cluster: c}
 	cmd.AddCommand(cmdClusterAdd.command())
@@ -879,6 +883,68 @@ func (c *cmdClusterEdit) run(cmd *cobra.Command, args []string) error {
 		}
 
 		break
+	}
+
+	return nil
+}
+
+type cmdClusterSetFailureDomain struct {
+	global  *cmdGlobal
+	cluster *cmdCluster
+}
+
+func (c *cmdClusterSetFailureDomain) command() *cobra.Command {
+	cmd := &cobra.Command{}
+
+	cmd.Use = usage("set-failure-domain", i18n.G("[<remote>:]<member> <failure-domain>"))
+	cmd.Short = i18n.G("Set failure domain for cluster member")
+	cmd.Long = cli.FormatSection(i18n.G("Description"), i18n.G(
+		`Set failure domain for cluster member`))
+	cmd.Example = cli.FormatSection("", i18n.G(
+		`lxc cluster set-failure-domain <cluster member> az0
+    Set failure domain for a cluster member as az0`))
+
+	cmd.RunE = c.run
+
+	cmd.ValidArgsFunction = func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		if len(args) == 0 {
+			return c.global.cmpTopLevelResource("cluster_member", toComplete)
+		}
+
+		return nil, cobra.ShellCompDirectiveNoFileComp
+	}
+
+	return cmd
+}
+
+func (c *cmdClusterSetFailureDomain) run(cmd *cobra.Command, args []string) error {
+	// Quick checks.
+	exit, err := c.global.CheckArgs(cmd, args, 2, 2)
+	if exit {
+		return err
+	}
+
+	// Parse remote
+	resources, err := c.global.ParseServers(args[0])
+	if err != nil {
+		return err
+	}
+
+	resource := resources[0]
+
+	if resource.name == "" {
+		return errors.New(i18n.G("Missing cluster member name"))
+	}
+
+	member, etag, err := resource.server.GetClusterMember(resource.name)
+	if err != nil {
+		return err
+	}
+	memberWritable := member.Writable()
+	memberWritable.FailureDomain = args[1]
+	err = resource.server.UpdateClusterMember(resource.name, memberWritable, etag)
+	if err != nil {
+		return err
 	}
 
 	return nil
